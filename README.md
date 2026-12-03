@@ -1,42 +1,54 @@
 # IoT Network Monitoring — Public Web Dashboard
 
-Aplikasi Streamlit publik untuk proyek Big Data **Monitoring Trafik Jaringan IoT dan Deteksi Serangan Siber** menggunakan dataset ToN_IoT.
+Website Streamlit proyek Big Data IoT Network Monitoring. **Data utama dibaca langsung dari MongoDB Atlas**, tidak mengunduh dan memproses ulang CSV untuk setiap pengunjung.
 
 ## Fitur
-- Overview: total flows, normal traffic, attack traffic, attack rate.
-- Descriptive Analytics: distribusi label, kategori serangan, protokol, statistik numerik.
-- Diagnostic Analytics: perbandingan median, box plot, korelasi fitur.
-- Predictive Results: ringkasan hasil Random Forest dari eksperimen Colab.
-- Data Explorer: filter kategori/protokol/connection state dan unduh CSV.
-- Tentang Dataset: sumber dan metodologi.
+- Overview: total network flows, trafik normal/serangan, attack rate.
+- Descriptive Analytics: distribusi jenis trafik, protokol, connection state.
+- Diagnostic Analytics: median, box plot, korelasi dari sampel acak MongoDB.
+- Predictive Results: ringkasan evaluasi Random Forest dari eksperimen Google Colab.
+- Data Explorer: filter dokumen langsung dari MongoDB Atlas dan ekspor CSV.
 
 ## Dataset
-- Sumber resmi UNSW: https://research.unsw.edu.au/projects/toniot-datasets
-- Mirror CSV: https://huggingface.co/datasets/codymlewis/TON_IoT_network
-- CSV langsung: https://huggingface.co/datasets/codymlewis/TON_IoT_network/resolve/main/train_test_network.csv
+- UNSW ToN_IoT: https://research.unsw.edu.au/projects/toniot-datasets
+- Mirror: https://huggingface.co/datasets/codymlewis/TON_IoT_network
 
-Aplikasi mengambil dataset publik dan menjalankan ETL saat pertama dibuka (cache 24 jam). Pengunjung tidak memerlukan Google Colab atau akun MongoDB.
+Data bersih yang sudah di-load notebook Colab:
+- Database: iot_network_monitoring
+- Collection: network_flows_full
+- Jumlah dokumen: 190.474
 
-## Deploy ke Streamlit Community Cloud
-1. Login ke https://share.streamlit.io/ menggunakan GitHub.
-2. Pilih **Create app**.
-3. Repository: `andhika24trk-maker/iot-network-monitoring-dashboard`
-4. Branch: `main`
-5. Main file path: `app.py`
-6. Klik **Deploy**.
-7. Setelah online, atur visibilitas melalui App settings → Sharing → **This app is public and searchable**.
+## Konfigurasi MongoDB Atlas
+1. Buat Database User khusus dashboard dengan role **read** hanya pada database iot_network_monitoring. Jangan gunakan user admin.
+2. Atur Atlas Network Access agar Streamlit Community Cloud dapat terhubung. Egress IP cloud dapat berubah; bila perlu allowlist 0.0.0.0/0, batasi hak user hanya read pada database proyek dan gunakan password kuat.
+3. Buka Streamlit Community Cloud → aplikasi → Manage app → Settings → Secrets.
+4. Masukkan konfigurasi TOML di bawah dengan URI dari user read-only:
 
-Panduan resmi:
-- https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy
-- https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app
+~~~toml
+[mongo]
+uri = "mongodb+srv://READ_ONLY_USER:URL_ENCODED_PASSWORD@YOUR_CLUSTER.mongodb.net/?retryWrites=true&w=majority"
+~~~
 
-## Jalankan lokal
-```bash
+Jangan meletakkan URI, password, token, atau secrets di GitHub, README, notebook publik, atau screenshot.
+
+Setelah menyimpan secrets, aplikasi restart. Pastikan halaman Overview menampilkan koneksi sukses dan 190.474 dokumen.
+
+## Deployment
+Repository: https://github.com/andhika24trk-maker/iot-network-monitoring-dashboard
+Main file: app.py
+Platform: https://share.streamlit.io/
+
+## Menjalankan lokal
+~~~bash
 pip install -r requirements.txt
 streamlit run app.py
-```
+~~~
 
-## Catatan
-- Hasil Random Forest yang ditampilkan (accuracy 0.9982; 80.000 sampel; 32 fitur) adalah ringkasan hasil eksperimen di notebook Colab, bukan training ulang oleh website.
-- Dataset adalah data penelitian/testbed, bukan live traffic kampus.
-- Website ini tidak menggunakan MongoDB URI, kredensial, token, atau secret. Jangan mengunggah notebook Colab atau PDF yang memuat credential ke repository publik.
+## Hasil model
+Halaman Predictive Results menampilkan ringkasan eksperimen Random Forest dari notebook: 80.000 sampel, 32 fitur, 64.000 data training, 16.000 testing, accuracy 0.9982 (99,82%). Website tidak melakukan training ulang pada setiap kunjungan.
+
+## Batasan
+- Dataset ToN_IoT adalah data penelitian/testbed, bukan live traffic kampus.
+- Diagnostic analytics menggunakan sampel acak MongoDB; KPI Overview dihitung dari seluruh collection.
+- Hasil predictive merupakan ringkasan eksperimen notebook yang sudah dijalankan, bukan prediksi produksi.
+- Website ini demonstrasi akademik, bukan sistem keamanan produksi.
